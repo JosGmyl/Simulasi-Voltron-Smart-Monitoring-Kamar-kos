@@ -1,0 +1,3361 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VOLTRON — Simulasi Animasi Interaktif Monitoring Daya & Proteksi Kos</title>
+  <style>
+    /* ==========================================================================
+       PALET WARNA EXACT DASHBOARD VOLTRON (DARK MODE)
+       ========================================================================== */
+    :root {
+      --bg: #0b0f19;
+      --panel: #131b2e;
+      --card: #161f33;
+      --card-inner: #0e1525;
+      --border: #26334d;
+      --text: #f1f5f9;
+      --muted: #8b9bb4;
+      --accent: #06b6d4;
+      --owner-badge: #8b5cf6;
+      --tenant-badge: #06b6d4;
+      --ok: #10b981;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+      --ok-bg: rgba(16, 185, 129, 0.14);
+      --warn-bg: rgba(245, 158, 11, 0.15);
+      --bad-bg: rgba(239, 68, 68, 0.16);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    }
+
+    html, body {
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    body {
+      padding-bottom: 118px;
+      transition: padding-bottom 0.25s ease;
+    }
+
+    body.clean-mode {
+      padding-bottom: 36px;
+    }
+
+    .mono {
+      font-family: 'Consolas', monospace;
+    }
+
+    /* ==================== MINI-TOPOLOGY STRIP ANIMASI ==================== */
+    .topo-wrapper {
+      background: linear-gradient(180deg, #090d16 0%, #0f1628 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      position: relative;
+      z-index: 60;
+      transition: all 0.28s ease;
+    }
+
+    .topo-wrapper.hidden {
+      display: none;
+    }
+
+    .topo-inner {
+      max-width: 1220px;
+      margin: 0 auto;
+    }
+
+    .topo-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .topo-title {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.9px;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .topo-live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 10.5px;
+      font-family: 'Consolas', monospace;
+      color: var(--muted);
+    }
+
+    .topo-live-pill b {
+      color: var(--text);
+    }
+
+    .topo-flow {
+      display: grid;
+      grid-template-columns: 1.35fr 0.52fr 1.05fr 0.48fr 1.05fr 0.48fr 0.95fr;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .topo-slaves-col {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .topo-node {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 10px;
+      position: relative;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease, background-color 0.25s ease;
+    }
+
+    .topo-node.pulse-cyan {
+      border-color: var(--accent);
+      box-shadow: 0 0 14px rgba(6, 182, 212, 0.28);
+    }
+
+    .topo-node.pulse-ok {
+      border-color: var(--ok);
+      box-shadow: 0 0 14px rgba(16, 185, 129, 0.28);
+    }
+
+    .topo-node.state-warn {
+      border-color: var(--warn);
+      background: linear-gradient(90deg, rgba(245, 158, 11, 0.12), var(--card));
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.22);
+    }
+
+    .topo-node.state-bad {
+      border-color: var(--bad);
+      background: linear-gradient(90deg, rgba(239, 68, 68, 0.16), var(--card));
+      box-shadow: 0 0 14px rgba(239, 68, 68, 0.30);
+    }
+
+    .tn-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 5px;
+    }
+
+    .tn-name {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .tn-sub {
+      font-size: 10px;
+      color: var(--muted);
+      font-family: 'Consolas', monospace;
+    }
+
+    .tn-badges {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .hw-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-size: 9.5px;
+      font-weight: 700;
+      font-family: 'Consolas', monospace;
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      transition: all 0.2s ease;
+    }
+
+    .hw-chip.ok {
+      background: var(--ok-bg);
+      border-color: rgba(16, 185, 129, 0.45);
+      color: var(--ok);
+    }
+
+    .hw-chip.warn {
+      background: var(--warn-bg);
+      border-color: rgba(245, 158, 11, 0.65);
+      color: var(--warn);
+      animation: blinkWarn 0.55s infinite alternate;
+    }
+
+    .hw-chip.bad {
+      background: var(--bad-bg);
+      border-color: rgba(239, 68, 68, 0.7);
+      color: #fca5a5;
+    }
+
+    .hw-chip.led-on {
+      background: rgba(239, 68, 68, 0.28);
+      border-color: var(--bad);
+      color: #ffffff;
+      box-shadow: 0 0 8px var(--bad);
+    }
+
+    .hw-chip.eeprom-flash {
+      background: rgba(6, 182, 212, 0.22);
+      border-color: var(--accent);
+      color: #67e8f9;
+      box-shadow: 0 0 8px rgba(6, 182, 212, 0.5);
+    }
+
+    .countdown-pill {
+      display: none;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 9.5px;
+      font-weight: 800;
+      font-family: 'Consolas', monospace;
+      background: var(--bad);
+      color: #fff;
+      animation: pulseScale 0.6s infinite alternate;
+    }
+
+    .countdown-pill.show {
+      display: inline-flex;
+    }
+
+    @keyframes blinkWarn {
+      from { opacity: 1; box-shadow: 0 0 8px rgba(245, 158, 11, 0.65); }
+      to { opacity: 0.45; box-shadow: none; }
+    }
+
+    @keyframes pulseScale {
+      from { transform: scale(1); }
+      to { transform: scale(1.06); }
+    }
+
+    /* Garis penghubung antar node dengan paket cahaya */
+    .topo-link {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      position: relative;
+      padding: 0 2px;
+    }
+
+    .link-label {
+      font-size: 9px;
+      font-family: 'Consolas', monospace;
+      color: var(--muted);
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .link-track {
+      width: 100%;
+      height: 4px;
+      background: #1d2a44;
+      border-radius: 999px;
+      position: relative;
+      overflow: visible;
+    }
+
+    .link-track::before,
+    .link-track::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #2f4268;
+      transform: translateY(-50%);
+    }
+
+    .link-track::before { left: -2px; }
+    .link-track::after { right: -2px; }
+
+    .packet-dot {
+      position: absolute;
+      top: 50%;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .packet-dot.right {
+      left: 0%;
+      animation: travelRight var(--pkt-dur, 650ms) cubic-bezier(0.4, 0, 0.2, 1) forwards;
+    }
+
+    .packet-dot.left {
+      left: 100%;
+      animation: travelLeft var(--pkt-dur, 650ms) cubic-bezier(0.4, 0, 0.2, 1) forwards;
+    }
+
+    @keyframes travelRight {
+      0% { left: 0%; opacity: 0; transform: translate(-50%, -50%) scale(0.6); }
+      15% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); }
+      85% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); }
+      100% { left: 100%; opacity: 0; transform: translate(-50%, -50%) scale(0.6); }
+    }
+
+    @keyframes travelLeft {
+      0% { left: 100%; opacity: 0; transform: translate(-50%, -50%) scale(0.6); }
+      15% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); }
+      85% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); }
+      100% { left: 0%; opacity: 0; transform: translate(-50%, -50%) scale(0.6); }
+    }
+
+    .link-topic {
+      font-size: 9px;
+      font-family: 'Consolas', monospace;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: rgba(6, 182, 212, 0.12);
+      color: var(--accent);
+      border: 1px solid rgba(6, 182, 212, 0.28);
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-height: 16px;
+      transition: all 0.2s ease;
+    }
+
+    .link-topic.cmd {
+      background: rgba(139, 92, 246, 0.2);
+      color: #c4b5fd;
+      border-color: rgba(139, 92, 246, 0.45);
+    }
+
+    .link-topic.log {
+      background: rgba(16, 185, 129, 0.16);
+      color: #6ee7b7;
+      border-color: rgba(16, 185, 129, 0.4);
+    }
+
+    .link-topic.warn {
+      background: var(--warn-bg);
+      color: var(--warn);
+      border-color: rgba(245, 158, 11, 0.5);
+    }
+
+    .link-topic.bad {
+      background: var(--bad-bg);
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.5);
+    }
+
+    /* ==================== SUBTITLE BANNER NARASI ==================== */
+    .subtitle-wrap {
+      position: fixed;
+      bottom: 86px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(920px, calc(100% - 24px));
+      z-index: 120;
+      pointer-events: none;
+      transition: bottom 0.25s ease, opacity 0.25s ease;
+    }
+
+    body.clean-mode .subtitle-wrap {
+      bottom: 18px;
+    }
+
+    .subtitle-wrap.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .subtitle-box {
+      background: rgba(11, 15, 25, 0.90);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(6, 182, 212, 0.42);
+      border-radius: 14px;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+    }
+
+    .sub-badge {
+      background: rgba(6, 182, 212, 0.18);
+      color: var(--accent);
+      border: 1px solid rgba(6, 182, 212, 0.45);
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 11px;
+      font-weight: 800;
+      font-family: 'Consolas', monospace;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .sub-text {
+      font-size: 13px;
+      line-height: 1.42;
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    /* ==================== LAYAR SIMULASI (SCREEN SWITCHER) ==================== */
+    .screen {
+      display: none;
+      animation: fadeScreen 0.35s ease;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    @keyframes fadeScreen {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ==================== HALAMAN LOGIN (EXACT CSS ASLI) ==================== */
+    .login-page {
+      min-height: calc(100vh - 140px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 20px;
+      background: radial-gradient(circle at top right, rgba(6, 182, 212, 0.12), transparent 45%),
+                  radial-gradient(circle at bottom left, rgba(139, 92, 246, 0.10), transparent 45%),
+                  var(--bg);
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px 26px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+    }
+
+    .login-brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    .login-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 13px;
+      background: var(--accent);
+      color: #04131a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .login-title {
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+    }
+
+    .login-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .login-error {
+      display: none;
+      background: var(--bad-bg);
+      border: 1px solid var(--bad);
+      color: #fecaca;
+      font-size: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      margin-bottom: 14px;
+    }
+
+    .login-error.show {
+      display: block;
+    }
+
+    .btn-login {
+      width: 100%;
+      background: var(--accent);
+      color: #03151c;
+      border: none;
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      margin-top: 6px;
+      transition: 0.15s;
+    }
+
+    .btn-login:hover,
+    .btn-login.sim-hover {
+      filter: brightness(1.1);
+      transform: translateY(-1px);
+    }
+
+    .login-footer {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+      flex-wrap: wrap;
+    }
+
+    .link-btn {
+      background: none;
+      border: none;
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+
+    /* ==================== NAVBAR PORTAL (EXACT CSS ASLI) ==================== */
+    .navbar {
+      background-color: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #04131a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      font-weight: 800;
+    }
+
+    .brand-title {
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .role-chip {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .role-chip.owner {
+      background: rgba(139, 92, 246, 0.2);
+      color: #c4b5fd;
+      border: 1px solid rgba(139, 92, 246, 0.45);
+    }
+
+    .role-chip.tenant {
+      background: rgba(6, 182, 212, 0.16);
+      color: #67e8f9;
+      border: 1px solid rgba(6, 182, 212, 0.45);
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .conn-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--bad);
+    }
+
+    .dot.online {
+      background: var(--ok);
+      box-shadow: 0 0 8px var(--ok);
+      animation: dotPulse 1.8s infinite;
+    }
+
+    @keyframes dotPulse {
+      0%, 100% { opacity: 1; box-shadow: 0 0 8px var(--ok); }
+      50% { opacity: 0.55; box-shadow: 0 0 2px var(--ok); }
+    }
+
+    .btn-nav {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 7px 13px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: 0.15s;
+    }
+
+    .btn-nav:hover,
+    .btn-nav.sim-hover {
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .btn-logout {
+      background: var(--bad-bg);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      padding: 7px 13px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .btn-logout:hover,
+    .btn-logout.sim-hover {
+      background: var(--bad);
+      color: #fff;
+    }
+
+    /* ==================== CONTAINER & GRID (EXACT CSS ASLI) ==================== */
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 20px 16px;
+    }
+
+    .container-narrow {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 20px 16px;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+
+    .sum-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .sum-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .sum-val {
+      font-size: 23px;
+      font-weight: 800;
+      font-family: 'Consolas', monospace;
+    }
+
+    .sum-sub {
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 500;
+      font-family: 'Consolas', monospace;
+    }
+
+    .sum-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: rgba(6, 182, 212, 0.12);
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+
+    .sec-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .sec-title {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--muted);
+    }
+
+    .clock-txt {
+      font-size: 12px;
+      color: var(--muted);
+      font-family: 'Consolas', monospace;
+    }
+
+    /* ==================== KARTU KAMAR (2 SLAVE GRID) ==================== */
+    .rooms-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 16px;
+      margin-bottom: 26px;
+    }
+
+    .room-card {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      transition: border-color 0.25s ease, background 0.25s ease, box-shadow 0.25s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .room-card.warn {
+      border-color: var(--warn);
+      background: linear-gradient(180deg, rgba(245, 158, 11, 0.08) 0%, var(--card) 100%);
+      box-shadow: 0 0 24px rgba(245, 158, 11, 0.12);
+    }
+
+    .room-card.bad {
+      border-color: var(--bad);
+      background: linear-gradient(180deg, rgba(239, 68, 68, 0.12) 0%, var(--card) 100%);
+      box-shadow: 0 0 28px rgba(239, 68, 68, 0.18);
+    }
+
+    .room-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .room-id-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .room-badge-id {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: rgba(6, 182, 212, 0.15);
+      color: var(--accent);
+      font-weight: 800;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .room-name {
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    .room-upd {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .status-pill {
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      background: var(--card-inner);
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .status-pill.AMAN {
+      background: var(--ok-bg);
+      color: var(--ok);
+    }
+
+    .status-pill.PERINGATAN {
+      background: var(--warn-bg);
+      color: var(--warn);
+    }
+
+    .status-pill.BAHAYA {
+      background: var(--bad-bg);
+      color: var(--bad);
+    }
+
+    .metrics-box {
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 10px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      text-align: center;
+    }
+
+    .metric-item {
+      border-right: 1px solid var(--border);
+      padding: 0 6px;
+    }
+
+    .metric-item:last-child {
+      border-right: none;
+    }
+
+    .m-label {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .m-val {
+      font-size: 20px;
+      font-weight: 800;
+      font-family: 'Consolas', monospace;
+    }
+
+    .bar-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-family: 'Consolas', monospace;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .bar-track {
+      width: 100%;
+      height: 10px;
+      background: var(--card-inner);
+      border-radius: 999px;
+      overflow: hidden;
+      position: relative;
+      border: 1px solid var(--border);
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--ok);
+      border-radius: 999px;
+      transition: width 0.22s ease, background-color 0.25s ease;
+    }
+
+    .bar-marker-85 {
+      position: absolute;
+      left: 85%;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: var(--warn);
+      opacity: 0.9;
+      z-index: 2;
+    }
+
+    .energy-box {
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--muted);
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .energy-val {
+      color: var(--text);
+      font-weight: 700;
+      font-family: 'Consolas', monospace;
+    }
+
+    .alert-banner {
+      display: none;
+      padding: 11px 13px;
+      border-radius: 10px;
+      font-size: 12px;
+      line-height: 1.45;
+      background: var(--bad-bg);
+      border: 1px solid var(--bad);
+      color: #fecaca;
+    }
+
+    .trip-timer-banner {
+      display: none;
+      padding: 10px 13px;
+      border-radius: 10px;
+      font-size: 12px;
+      line-height: 1.4;
+      background: rgba(245, 158, 11, 0.18);
+      border: 1px solid var(--warn);
+      color: #fde68a;
+      font-weight: 600;
+    }
+
+    .info-banner {
+      padding: 10px 13px;
+      border-radius: 10px;
+      font-size: 12px;
+      line-height: 1.45;
+      background: rgba(6, 182, 212, 0.08);
+      border: 1px solid rgba(6, 182, 212, 0.25);
+      color: #bae6fd;
+    }
+
+    /* ==================== TOMBOL KENDALI IBU KOST ==================== */
+    .action-row {
+      display: flex;
+      gap: 8px;
+      margin-top: auto;
+    }
+
+    .btn-restore {
+      flex: 1;
+      background: var(--ok);
+      color: #041f14;
+      border: none;
+      border-radius: 11px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .btn-restore:hover,
+    .btn-restore.sim-hover {
+      filter: brightness(1.12);
+      transform: translateY(-1px);
+      box-shadow: 0 0 14px rgba(16, 185, 129, 0.45);
+    }
+
+    .btn-pull {
+      background: rgba(6, 182, 212, 0.14);
+      color: var(--accent);
+      border: 1px solid rgba(6, 182, 212, 0.35);
+      border-radius: 11px;
+      padding: 10px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .btn-pull:hover,
+    .btn-pull.sim-hover {
+      background: var(--accent);
+      color: #03151c;
+      box-shadow: 0 0 14px rgba(6, 182, 212, 0.4);
+    }
+
+    .btn-cutoff {
+      width: 40px;
+      background: var(--bad-bg);
+      color: var(--bad);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      border-radius: 11px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: 0.15s;
+    }
+
+    .btn-cutoff:hover,
+    .btn-cutoff.sim-hover {
+      background: var(--bad);
+      color: #fff;
+    }
+
+    /* ==================== TABEL RIWAYAT ==================== */
+    .log-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 20px;
+    }
+
+    .log-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    th, td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      color: var(--muted);
+      font-size: 11px;
+      text-transform: uppercase;
+    }
+
+    tr.log-new {
+      animation: highlightRow 1.4s ease;
+    }
+
+    @keyframes highlightRow {
+      0% { background: rgba(6, 182, 212, 0.22); }
+      100% { background: transparent; }
+    }
+
+    /* ==================== MODAL PENGATURAN ==================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 15, 0.78);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 200;
+    }
+
+    .modal-backdrop.show {
+      display: flex;
+    }
+
+    .modal-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      width: 100%;
+      max-width: 480px;
+      padding: 22px;
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.55);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .modal-title {
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    .close-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 20px;
+      cursor: pointer;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+
+    .form-input {
+      width: 100%;
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      color: var(--text);
+      font-size: 13px;
+      font-family: 'Consolas', monospace;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .form-input:focus,
+    .form-input.sim-focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.18);
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #03151c;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--muted);
+      border: none;
+      padding: 10px 14px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    /* ==================== PANEL SANDBOX MANUAL ==================== */
+    .sandbox-drawer {
+      position: fixed;
+      bottom: 84px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(920px, calc(100% - 24px));
+      background: rgba(19, 27, 46, 0.96);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--accent);
+      border-radius: 16px;
+      padding: 12px 16px;
+      z-index: 140;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+      display: none;
+    }
+
+    .sandbox-drawer.show {
+      display: block;
+    }
+
+    .sandbox-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .slider-box {
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 12px;
+    }
+
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      margin-bottom: 6px;
+      font-weight: 700;
+    }
+
+    .slider-input {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .sandbox-screens {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    /* ==================== FLOATING PLAYER CONTROLS BAR ==================== */
+    .player-dock {
+      position: fixed;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(1160px, calc(100% - 20px));
+      background: rgba(19, 27, 46, 0.94);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 9px 12px;
+      z-index: 150;
+      box-shadow: 0 16px 42px rgba(0, 0, 0, 0.62);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      transition: transform 0.25s ease, opacity 0.25s ease;
+    }
+
+    body.clean-mode .player-dock {
+      transform: translate(-50%, 140%);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .dock-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .p-btn {
+      background: var(--card-inner);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: 0.15s;
+      white-space: nowrap;
+    }
+
+    .p-btn:hover {
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .p-btn.primary {
+      background: var(--accent);
+      color: #03151c;
+      border-color: var(--accent);
+    }
+
+    .p-btn.active {
+      background: rgba(6, 182, 212, 0.2);
+      border-color: var(--accent);
+      color: #67e8f9;
+    }
+
+    .p-btn.sandbox-on {
+      background: rgba(139, 92, 246, 0.25);
+      border-color: var(--owner-badge);
+      color: #ddd6fe;
+    }
+
+    .scene-pills {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .scene-pill {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card-inner);
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 800;
+      font-family: 'Consolas', monospace;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .scene-pill:hover {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    .scene-pill.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #04131a;
+      box-shadow: 0 0 10px rgba(6, 182, 212, 0.45);
+    }
+
+    /* Tombol kecil kembalikan kontrol saat Mode Bersih */
+    .restore-controls-btn {
+      position: fixed;
+      right: 14px;
+      bottom: 14px;
+      z-index: 160;
+      background: rgba(19, 27, 46, 0.55);
+      color: rgba(241, 245, 249, 0.65);
+      border: 1px solid rgba(38, 51, 77, 0.7);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, background 0.2s ease;
+    }
+
+    body.clean-mode .restore-controls-btn {
+      opacity: 0.25;
+      pointer-events: auto;
+    }
+
+    body.clean-mode .restore-controls-btn:hover {
+      opacity: 1;
+      background: var(--panel);
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    /* ==================== KURSOR VIRTUAL + CLICK RIPPLE ==================== */
+    .virtual-cursor {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 28px;
+      height: 28px;
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate3d(-100px, -100px, 0);
+      transition: transform 0.62s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+      filter: drop-shadow(0 4px 10px rgba(6, 182, 212, 0.55));
+      opacity: 0;
+    }
+
+    .virtual-cursor.visible {
+      opacity: 1;
+    }
+
+    .virtual-cursor.clicking svg {
+      transform: scale(0.84);
+    }
+
+    .virtual-cursor svg {
+      transition: transform 0.12s ease;
+    }
+
+    .click-ripple {
+      position: fixed;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 2.5px solid var(--accent);
+      background: rgba(6, 182, 212, 0.28);
+      pointer-events: none;
+      z-index: 9998;
+      transform: translate(-50%, -50%) scale(0.4);
+      animation: rippleOut 0.55s ease-out forwards;
+    }
+
+    @keyframes rippleOut {
+      0% { opacity: 1; transform: translate(-50%, -50%) scale(0.4); }
+      100% { opacity: 0; transform: translate(-50%, -50%) scale(3.4); }
+    }
+
+    /* ==================== TOAST NOTIFICATION (PENGGANTI ALERT) ==================== */
+    .toast-container {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 300;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .toast {
+      background: var(--panel);
+      border: 1px solid var(--accent);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 600;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
+      animation: toastIn 0.25s ease;
+    }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateX(20px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    /* ==================== RESPONSIF MOBILE & TABLET ==================== */
+    @media (max-width: 980px) {
+      .topo-flow {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+      .topo-slaves-col {
+        flex-direction: row;
+        flex-wrap: wrap;
+      }
+      .topo-slaves-col .topo-node {
+        flex: 1 1 220px;
+      }
+      .topo-link {
+        flex-direction: row;
+        gap: 8px;
+      }
+      .link-track {
+        width: 80px;
+      }
+      .sandbox-grid {
+        grid-template-columns: 1fr;
+      }
+      .sandbox-screens {
+        justify-content: flex-start;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .rooms-grid {
+        grid-template-columns: 1fr;
+      }
+      .metrics-box {
+        padding: 12px 6px;
+      }
+      .m-val {
+        font-size: 17px;
+      }
+      .subtitle-box {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+      }
+      .form-row {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Toast Container (pengganti alert) -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- Kursor Mouse Virtual -->
+  <div id="virtualCursor" class="virtual-cursor" aria-hidden="true">
+    <svg viewBox="0 0 28 28" width="28" height="28" fill="none">
+      <path d="M5 3L22 13.5L13.5 15.8L10.2 24L5 3Z" fill="#f1f5f9" stroke="#06b6d4" stroke-width="2" stroke-linejoin="round"/>
+    </svg>
+  </div>
+
+  <!-- ==================== 1. MINI-TOPOLOGY STRIP ANIMASI ==================== -->
+  <div id="topoWrapper" class="topo-wrapper">
+    <div class="topo-inner">
+      <div class="topo-header">
+        <div class="topo-title">
+          <span>⚡ TOPOLOGI REAL-TIME VOLTRON</span>
+          <span style="color: var(--muted); font-weight: 600;">Master–Multislave (2 Kamar) • Broker Cloud EMQX</span>
+        </div>
+        <div class="topo-live-pill">
+          <span>Topik Aktif:</span>
+          <b id="topoActiveTopic" style="color: var(--accent);">koswatt/data</b>
+          <span>•</span>
+          <span id="topoLastFrame">Menunggu paket...</span>
+        </div>
+      </div>
+
+      <div class="topo-flow">
+        <!-- Kolom 1: Node Slave 1 & Node Slave 2 -->
+        <div class="topo-slaves-col">
+          <!-- Node Slave 1 -->
+          <div id="topoNodeS1" class="topo-node">
+            <div class="tn-head">
+              <span class="tn-name">Node Slave 1 (S1)</span>
+              <span class="tn-sub">ATmega328P</span>
+            </div>
+            <div class="tn-badges">
+              <span id="hwRelay1" class="hw-chip ok">Relay: NC 220V</span>
+              <span id="hwBuzzer1" class="hw-chip">Buzzer: OFF</span>
+              <span id="hwLed1" class="hw-chip">LED: OFF</span>
+              <span id="hwEeprom1" class="hw-chip">EEPROM</span>
+            </div>
+          </div>
+
+          <!-- Node Slave 2 -->
+          <div id="topoNodeS2" class="topo-node">
+            <div class="tn-head">
+              <span class="tn-name">Node Slave 2 (S2)</span>
+              <span id="hwTimer2" class="countdown-pill">TRIP: 3s</span>
+              <span class="tn-sub">ATmega328P</span>
+            </div>
+            <div class="tn-badges">
+              <span id="hwRelay2" class="hw-chip ok">Relay: NC 220V</span>
+              <span id="hwBuzzer2" class="hw-chip">Buzzer: OFF</span>
+              <span id="hwLed2" class="hw-chip">LED: OFF</span>
+              <span id="hwEeprom2" class="hw-chip">EEPROM</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Garis 1: Slave <-> Master -->
+        <div class="topo-link">
+          <div class="link-label">UART S1/S2</div>
+          <div id="trackUart" class="link-track"></div>
+          <div id="topicUart" class="link-topic">9600 bps</div>
+        </div>
+
+        <!-- Kolom 2: Board Master -->
+        <div id="topoNodeMaster" class="topo-node">
+          <div class="tn-head">
+            <span class="tn-name">Board Master</span>
+            <span class="tn-sub">Mega2560+ESP</span>
+          </div>
+          <div class="tn-badges">
+            <span id="hwMasterPoll" class="hw-chip ok">Poll: S1 &amp; S2</span>
+            <span class="hw-chip">Serial3: 115k</span>
+            <span class="hw-chip">RTC I2C</span>
+          </div>
+        </div>
+
+        <!-- Garis 2: Master <-> EMQX -->
+        <div class="topo-link">
+          <div class="link-label">TCP 1883</div>
+          <div id="trackTcp" class="link-track"></div>
+          <div id="topicTcp" class="link-topic">MQTT</div>
+        </div>
+
+        <!-- Kolom 3: Broker Cloud EMQX -->
+        <div id="topoNodeBroker" class="topo-node">
+          <div class="tn-head">
+            <span class="tn-name">Broker EMQX</span>
+            <span class="tn-sub" style="color: var(--ok);">● ONLINE</span>
+          </div>
+          <div class="tn-badges">
+            <span class="hw-chip ok">broker.emqx.io</span>
+            <span id="hwBrokerTopic" class="hw-chip">koswatt/data</span>
+          </div>
+        </div>
+
+        <!-- Garis 3: EMQX <-> Website -->
+        <div class="topo-link">
+          <div class="link-label">WSS 8084</div>
+          <div id="trackWs" class="link-track"></div>
+          <div id="topicWs" class="link-topic">/mqtt</div>
+        </div>
+
+        <!-- Kolom 4: Website Dual Portal -->
+        <div id="topoNodeWeb" class="topo-node">
+          <div class="tn-head">
+            <span class="tn-name">Web VOLTRON</span>
+            <span id="hwWebRole" class="tn-sub">Login</span>
+          </div>
+          <div class="tn-badges">
+            <span id="hwWebState" class="hw-chip ok">Dual Portal</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 2A. LAYAR LOGIN (index.html) ==================== -->
+  <section id="screen-login" class="screen active">
+    <div class="login-page">
+      <div class="login-card">
+        <div class="login-brand">
+          <div class="login-icon">⚡</div>
+          <div>
+            <div class="login-title">VOLTRON</div>
+            <div class="login-sub">Portal Pemantauan Daya Listrik Kamar Kos</div>
+          </div>
+        </div>
+
+        <div id="loginError" class="login-error"></div>
+
+        <form id="loginForm">
+          <div class="form-group">
+            <label class="form-label" for="loginUsername">Username</label>
+            <input id="loginUsername" type="text" class="form-input" placeholder="Masukkan username (mis. ibukost / kamar1)" autocomplete="off" required />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="loginPassword">Password</label>
+            <input id="loginPassword" type="password" class="form-input" placeholder="Masukkan password" autocomplete="off" required />
+          </div>
+
+          <button id="btnLoginSubmit" type="submit" class="btn-login">Masuk ke Portal</button>
+        </form>
+
+        <div class="login-footer">
+          <span>Broker: <b id="loginBrokerPreview" class="mono" style="color: var(--text);">wss://broker.emqx.io:8084/mqtt</b></span>
+          <button type="button" class="link-btn" onclick="openBrokerModal()">Ubah Server</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 2B. LAYAR PORTAL IBU KOST (owner.html) ==================== -->
+  <section id="screen-owner" class="screen">
+    <nav class="navbar">
+      <div class="brand">
+        <div class="brand-icon">⚡</div>
+        <div>
+          <div class="brand-title">
+            VOLTRON
+            <span class="role-chip owner">PORTAL IBU KOST</span>
+          </div>
+          <div class="brand-sub">Ibu Kost (Pemilik)</div>
+        </div>
+      </div>
+
+      <div class="nav-actions">
+        <div class="conn-pill">
+          <span class="dot online"></span>
+          <span>Terhubung ke Broker</span>
+        </div>
+        <button id="btnOwnerSettings" class="btn-nav" onclick="openSettings()">⚙️ Pengaturan</button>
+        <button id="btnOwnerLogout" class="btn-logout" onclick="handleLogoutClick()">Keluar</button>
+      </div>
+    </nav>
+
+    <div class="container">
+      <!-- 3 Kartu Ringkasan Seluruh Kos -->
+      <div class="summary-grid">
+        <div class="sum-card">
+          <div>
+            <div class="sum-label">Total Beban Listrik Kos</div>
+            <div>
+              <span id="totalWatt" class="sum-val">0 W</span>
+              <span id="totalAmp" class="sum-sub">(0.00 A)</span>
+            </div>
+          </div>
+          <div class="sum-icon">🔌</div>
+        </div>
+
+        <div class="sum-card">
+          <div>
+            <div class="sum-label">Batas Arus Kamar Aktif</div>
+            <div>
+              <span id="activeLimitLabel" class="sum-val" style="color: var(--accent);">10.0 A</span>
+              <span id="warnLimitLabel" class="sum-sub">(Peringatan 85%: 8.50 A)</span>
+            </div>
+          </div>
+          <div class="sum-icon">⚡</div>
+        </div>
+
+        <div class="sum-card">
+          <div>
+            <div class="sum-label">Status Keamanan Kos</div>
+            <div id="sysSecurityStatus" class="sum-val" style="font-size: 18px; color: var(--ok);">
+              ✔ Seluruh Kamar AMAN
+            </div>
+          </div>
+          <div class="sum-icon">🛡️</div>
+        </div>
+      </div>
+
+      <!-- Header Kamar -->
+      <div class="sec-head">
+        <div class="sec-title">Pemakaian Daya &amp; Kendali Seluruh Kamar (2 Slave)</div>
+        <div id="clockOwner" class="clock-txt">--</div>
+      </div>
+
+      <!-- Wadah 2 Kartu Kamar (S1 & S2) -->
+      <div id="roomsContainer" class="rooms-grid"></div>
+
+      <!-- Tabel Riwayat Semua Kamar -->
+      <div class="log-card">
+        <div class="log-head">
+          <div>
+            <div style="font-size: 15px; font-weight: 800;">Riwayat Kejadian &amp; Log EEPROM Seluruh Kamar</div>
+            <div style="font-size: 12px; color: var(--muted);">Mencatat peringatan 85%, lonjakan trip, kendali relay, serta data hasil tarikan EEPROM Slave</div>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button id="btnPullAll" class="btn-nav" onclick="pullSlaveLogs(0)">📥 Tarik Semua Log</button>
+            <button class="btn-nav" onclick="resetEnergyAll()">Reset kWh</button>
+            <button class="btn-nav" onclick="exportLogsCSV()">⬇️ Unduh CSV</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Waktu</th>
+                <th>Kamar</th>
+                <th>Arus / Daya</th>
+                <th>Status</th>
+                <th>Keterangan Kejadian</th>
+              </tr>
+            </thead>
+            <tbody id="ownerEventTableBody">
+              <tr>
+                <td colspan="5" style="text-align: center; color: var(--muted);">Belum ada kejadian tercatat</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 2C. LAYAR PORTAL PENGGUNA KAMAR (tenant.html) ==================== -->
+  <section id="screen-tenant" class="screen">
+    <nav class="navbar">
+      <div class="brand">
+        <div class="brand-icon">⚡</div>
+        <div>
+          <div class="brand-title">
+            VOLTRON
+            <span class="role-chip tenant">KAMAR 1</span>
+          </div>
+          <div class="brand-sub">Penghuni Kamar 1</div>
+        </div>
+      </div>
+
+      <div class="nav-actions">
+        <div class="conn-pill">
+          <span class="dot online"></span>
+          <span>Terhubung ke Broker</span>
+        </div>
+        <button id="btnTenantLogout" class="btn-logout" onclick="handleLogoutClick()">Keluar</button>
+      </div>
+    </nav>
+
+    <div class="container-narrow">
+      <div class="sec-head">
+        <div class="sec-title">Pemakaian Daya Kamar Anda (Mode Read-Only Terisolasi)</div>
+        <div id="clockTenant" class="clock-txt">--</div>
+      </div>
+
+      <!-- Wadah 1 Kartu Kamar Milik Penghuni (S1) -->
+      <div id="tenantRoomContainer" style="margin-bottom: 22px;"></div>
+
+      <!-- Riwayat Kejadian Khusus Kamar 1 Saja -->
+      <div class="log-card">
+        <div class="log-head">
+          <div>
+            <div style="font-size: 15px; font-weight: 800;">Riwayat Peringatan &amp; Status Kamar Anda</div>
+            <div style="font-size: 12px; color: var(--muted);">Menampilkan catatan peringatan 85% atau pemutusan arus khusus di Kamar 1 (data Kamar 2 terisolasi)</div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Waktu</th>
+                <th>Kamar</th>
+                <th>Arus / Daya</th>
+                <th>Status</th>
+                <th>Keterangan</th>
+              </tr>
+            </thead>
+            <tbody id="tenantEventTableBody">
+              <tr>
+                <td colspan="5" style="text-align: center; color: var(--muted);">Belum ada kejadian tercatat untuk Kamar 1</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== MODAL PENGATURAN IBU KOST ==================== -->
+  <div id="settingsModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div class="modal-title">Pengaturan Broker MQTT &amp; Batas Arus</div>
+        <button class="close-btn" onclick="closeSettings()">✕</button>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">WebSocket Broker URL</label>
+        <input id="inputBrokerUrl" type="text" class="form-input" value="wss://broker.emqx.io:8084/mqtt" />
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Topik Data (Subscribe)</label>
+          <input id="inputTopicData" type="text" class="form-input" value="koswatt/data" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Topik Kendali (Publish)</label>
+          <input id="inputTopicCmd" type="text" class="form-input" value="koswatt/cmd" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Batas Arus Maksimal per Kamar (Ampere)</label>
+        <input id="inputLimitAmp" type="number" step="0.1" min="0.5" max="50" class="form-input" value="10.0" />
+        <div style="font-size: 11px; color: var(--muted); margin-top: 4px;">
+          Perubahan batas otomatis dikirim ke Master/Slave dan disinkronkan ke Portal Pengguna Kamar via <span class="mono">koswatt/limit</span>.
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn-ghost" onclick="closeSettings()">Batal</button>
+        <button class="btn-primary" onclick="saveSettings()">Simpan &amp; Terapkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL SERVER BROKER (HALAMAN LOGIN) ==================== -->
+  <div id="brokerModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div class="modal-title">Pengaturan Server MQTT</div>
+        <button class="close-btn" onclick="closeBrokerModal()">✕</button>
+      </div>
+      <div class="form-group">
+        <label class="form-label">WebSocket Broker URL</label>
+        <input id="loginBrokerInput" type="text" class="form-input" value="wss://broker.emqx.io:8084/mqtt" />
+        <div style="font-size: 11px; color: var(--muted); margin-top: 4px;">
+          Broker Cloud EMQX Publik: <b>wss://broker.emqx.io:8084/mqtt</b> (TCP 1883 untuk ESP8266)
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-ghost" onclick="closeBrokerModal()">Batal</button>
+        <button class="btn-primary" onclick="saveLoginBroker()">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SUBTITLE NARASI PENJELAS ==================== -->
+  <div id="subtitleWrap" class="subtitle-wrap">
+    <div class="subtitle-box">
+      <span id="subBadge" class="sub-badge">ADEGAN 1/7</span>
+      <div id="subText" class="sub-text">Memulai simulasi interaktif VOLTRON — Sistem Monitoring Daya &amp; Proteksi Listrik Kamar Kos 2 Slave via Broker EMQX.</div>
+    </div>
+  </div>
+
+  <!-- ==================== PANEL SANDBOX MANUAL (SLIDER ARUS S1 & S2) ==================== -->
+  <div id="sandboxDrawer" class="sandbox-drawer">
+    <div class="sandbox-grid">
+      <div class="slider-box">
+        <div class="slider-head">
+          <span style="color: var(--accent);">⚡ Simulasi Beban Kamar 1 (S1)</span>
+          <span id="sliderVal1" class="mono" style="color: var(--ok);">3.40 A (748 W)</span>
+        </div>
+        <input id="sliderS1" class="slider-input" type="range" min="0" max="12" step="0.05" value="3.40" oninput="onManualSlider(1, this.value)" />
+      </div>
+
+      <div class="slider-box">
+        <div class="slider-head">
+          <span style="color: var(--accent);">⚡ Simulasi Beban Kamar 2 (S2)</span>
+          <span id="sliderVal2" class="mono" style="color: var(--ok);">4.80 A (1056 W)</span>
+        </div>
+        <input id="sliderS2" class="slider-input" type="range" min="0" max="12" step="0.05" value="4.80" oninput="onManualSlider(2, this.value)" />
+      </div>
+
+      <div class="sandbox-screens">
+        <button class="p-btn" onclick="switchScreen('login')">Layar Login</button>
+        <button class="p-btn active" onclick="switchScreen('owner')">Ibu Kost</button>
+        <button class="p-btn" onclick="switchScreen('tenant')">Kamar 1</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== FLOATING PLAYER CONTROLS DOCK ==================== -->
+  <div class="player-dock" role="region" aria-label="Kontrol Simulasi">
+    <div class="dock-group">
+      <button id="btnPlayPause" class="p-btn primary" onclick="togglePlayPause()">⏸ Pause</button>
+      <button class="p-btn" onclick="restartStoryboard()">↺ Ulangi</button>
+      <button id="btnSpeed" class="p-btn mono" onclick="toggleSpeed()" title="Ubah kecepatan animasi">1.0x</button>
+    </div>
+
+    <div class="dock-group">
+      <span style="font-size: 11px; color: var(--muted); font-weight: 700;">Adegan:</span>
+      <div class="scene-pills" id="scenePills">
+        <button class="scene-pill active" data-scene="1" onclick="jumpToScene(1)" title="Adegan 1: Login Ibu Kost">1</button>
+        <button class="scene-pill" data-scene="2" onclick="jumpToScene(2)" title="Adegan 2: Kondisi Normal AMAN">2</button>
+        <button class="scene-pill" data-scene="3" onclick="jumpToScene(3)" title="Adegan 3: Zona Peringatan ≥85% (S2)">3</button>
+        <button class="scene-pill" data-scene="4" onclick="jumpToScene(4)" title="Adegan 4: Zona Bahaya / TRIP 0V (S2)">4</button>
+        <button class="scene-pill" data-scene="5" onclick="jumpToScene(5)" title="Adegan 5: Pemulihan Jarak Jauh RESET,S2">5</button>
+        <button class="scene-pill" data-scene="6" onclick="jumpToScene(6)" title="Adegan 6: Penarikan Log EEPROM PULL,S2">6</button>
+        <button class="scene-pill" data-scene="7" onclick="jumpToScene(7)" title="Adegan 7: Isolasi Portal Penghuni">7</button>
+      </div>
+    </div>
+
+    <div class="dock-group">
+      <button id="btnSandbox" class="p-btn" onclick="toggleSandbox()">🎛️ Mode Manual</button>
+      <button id="btnToggleTopo" class="p-btn active" onclick="toggleTopology()">🔌 Topologi</button>
+      <button id="btnToggleSub" class="p-btn active" onclick="toggleSubtitle()">💬 Subtitle</button>
+      <button id="btnAudio" class="p-btn" onclick="toggleAudio()" title="Efek suara buzzer & relay">🔇 Audio</button>
+      <button class="p-btn" onclick="toggleCleanMode(true)" title="Sembunyikan kontrol untuk rekam layar (Tekan H untuk kembali)">🎬 Mode Bersih</button>
+    </div>
+  </div>
+
+  <!-- Tombol Kembalikan Kontrol saat Mode Bersih -->
+  <button class="restore-controls-btn" onclick="toggleCleanMode(false)" title="Tampilkan kembali panel kontrol (Pintasan: H)">
+    Tampilkan Kontrol (H)
+  </button>
+
+  <script>
+    /* ==========================================================================
+       VOLTRON INTERACTIVE SIMULATION ENGINE (2 SLAVE + BROKER EMQX)
+       ========================================================================== */
+
+    const TEGANGAN_NORMAL = 220;
+    const WARN_RATIO = 0.85;
+    const ROOM_IDS = [1, 2];
+
+    const config = {
+      brokerUrl: "wss://broker.emqx.io:8084/mqtt",
+      topicData: "koswatt/data",
+      topicCmd: "koswatt/cmd",
+      topicLog: "koswatt/log",
+      topicLimitSync: "koswatt/limit",
+      limitAmp: 10.0
+    };
+
+    function createRoom(id) {
+      return {
+        id,
+        amp: 0,
+        watt: 0,
+        volt: 220,
+        kwh: id === 1 ? 0.4120 : 0.6350,
+        status: "AMAN",
+        tripped: false,
+        suddenTrip: false,
+        buzzerOn: false,
+        ledOn: false,
+        countdown: 0,
+        lastUpdate: "--"
+      };
+    }
+
+    const rooms = {
+      1: createRoom(1),
+      2: createRoom(2)
+    };
+
+    let eventLogs = [];
+    let currentScreen = "login";
+
+    // Playback & Sandbox State
+    let isPlaying = true;
+    let isSandbox = false;
+    let speed = 1.0;
+    let activeScene = 1;
+    let runToken = 0; // Untuk membatalkan coroutine adegan sebelumnya secara aman
+    let audioEnabled = false;
+    let audioCtx = null;
+
+    /* ==================== EFEK AUDIO OPSIONAL (WEB AUDIO API) ==================== */
+    function initAudio() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+    }
+
+    function playTone(freq, durationMs, type = "sine", vol = 0.06) {
+      if (!audioEnabled) return;
+      try {
+        initAudio();
+        if (!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + durationMs / 1000);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + durationMs / 1000);
+      } catch (e) {}
+    }
+
+    function toggleAudio() {
+      audioEnabled = !audioEnabled;
+      const btn = document.getElementById("btnAudio");
+      btn.textContent = audioEnabled ? "🔊 Audio" : "🔇 Audio";
+      btn.classList.toggle("active", audioEnabled);
+      if (audioEnabled) {
+        initAudio();
+        playTone(660, 120, "sine", 0.05);
+        showToast("Efek audio buzzer & klik relay diaktifkan.");
+      }
+    }
+
+    /* ==================== TOAST NOTIFICATION ==================== */
+    function showToast(msg) {
+      const wrap = document.getElementById("toastContainer");
+      const el = document.createElement("div");
+      el.className = "toast";
+      el.textContent = msg;
+      wrap.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = "0";
+        el.style.transition = "opacity 0.25s ease";
+        setTimeout(() => el.remove(), 260);
+      }, 2800);
+    }
+
+    /* ==================== JAM REAL-TIME WIB ==================== */
+    function formatNowTime() {
+      return new Date().toLocaleTimeString("id-ID", {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit"
+      });
+    }
+
+    function startClocks() {
+      const update = () => {
+        const now = new Date();
+        const str =
+          now.toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" }) +
+          ", " + now.toLocaleTimeString("id-ID") + " WIB";
+        const c1 = document.getElementById("clockOwner");
+        const c2 = document.getElementById("clockTenant");
+        if (c1) c1.textContent = str;
+        if (c2) c2.textContent = str;
+      };
+      update();
+      setInterval(update, 1000);
+    }
+
+    /* ==================== TOPOLOGY PACKET ANIMATOR ==================== */
+    function spawnDot(trackId, direction, color, durationMs) {
+      const track = document.getElementById(trackId);
+      if (!track) return;
+      const dot = document.createElement("span");
+      dot.className = `packet-dot ${direction}`;
+      dot.style.backgroundColor = color;
+      dot.style.boxShadow = `0 0 12px ${color}, 0 0 4px #ffffff`;
+      dot.style.setProperty("--pkt-dur", `${Math.round(durationMs)}ms`);
+      track.appendChild(dot);
+      setTimeout(() => dot.remove(), durationMs + 60);
+    }
+
+    function pulseNode(nodeId, cls = "pulse-cyan", ms = 420) {
+      const el = document.getElementById(nodeId);
+      if (!el) return;
+      el.classList.add(cls);
+      setTimeout(() => el.classList.remove(cls), ms);
+    }
+
+    function flashEeprom(roomId) {
+      const chip = document.getElementById(`hwEeprom${roomId}`);
+      if (!chip) return;
+      chip.textContent = "EEPROM ● SAVE";
+      chip.classList.add("eeprom-flash");
+      setTimeout(() => {
+        chip.textContent = "EEPROM";
+        chip.classList.remove("eeprom-flash");
+      }, 1100);
+    }
+
+    /**
+     * Mengalirkan animasi paket data sepanjang topologi 4 lapis
+     * @param {"up"|"down"} dir - "up": Slave -> Master -> EMQX -> Web, "down": Web -> EMQX -> Master -> Slave
+     * @param {string} topic - Nama topik MQTT (koswatt/data, koswatt/cmd, koswatt/log, koswatt/limit)
+     * @param {string} payloadPreview - Ringkasan paket di header topologi
+     * @param {number} slaveId - 1, 2, atau 0 (semua)
+     * @param {"cyan"|"cmd"|"log"|"warn"|"bad"} styleType
+     */
+    function emitTopologyFlow(dir, topic, payloadPreview, slaveId = 0, styleType = "cyan") {
+      const colorMap = {
+        cyan: "#06b6d4",
+        cmd: "#a78bfa",
+        log: "#10b981",
+        warn: "#f59e0b",
+        bad: "#ef4444"
+      };
+      const color = colorMap[styleType] || "#06b6d4";
+      const dur = Math.max(260, 480 / speed);
+
+      const topicHeader = document.getElementById("topoActiveTopic");
+      const lastFrame = document.getElementById("topoLastFrame");
+      const brokerChip = document.getElementById("hwBrokerTopic");
+      const tUart = document.getElementById("topicUart");
+      const tTcp = document.getElementById("topicTcp");
+      const tWs = document.getElementById("topicWs");
+
+      if (topicHeader) {
+        topicHeader.textContent = topic;
+        topicHeader.style.color = color;
+      }
+      if (lastFrame) lastFrame.textContent = payloadPreview;
+      if (brokerChip) brokerChip.textContent = topic;
+
+      const setTag = (el, txt) => {
+        if (!el) return;
+        el.textContent = txt;
+        el.className = "link-topic" + (styleType !== "cyan" ? ` ${styleType}` : "");
+      };
+
+      const targetSlaveNode = slaveId === 1 ? "topoNodeS1" : slaveId === 2 ? "topoNodeS2" : "topoNodeS1";
+
+      if (dir === "up") {
+        setTag(tUart, slaveId ? `S${slaveId} -> Master` : "S1/S2 -> Master");
+        setTag(tTcp, topic);
+        setTag(tWs, topic);
+
+        pulseNode(targetSlaveNode, "pulse-cyan", dur);
+        if (slaveId === 0) pulseNode("topoNodeS2", "pulse-cyan", dur);
+        spawnDot("trackUart", "right", color, dur);
+
+        setTimeout(() => {
+          pulseNode("topoNodeMaster", "pulse-cyan", dur);
+          const pollChip = document.getElementById("hwMasterPoll");
+          if (pollChip && slaveId) pollChip.textContent = `Poll: @S${slaveId}:STATUS`;
+          spawnDot("trackTcp", "right", color, dur);
+        }, dur * 0.75);
+
+        setTimeout(() => {
+          pulseNode("topoNodeBroker", "pulse-ok", dur);
+          spawnDot("trackWs", "right", color, dur);
+        }, dur * 1.5);
+
+        setTimeout(() => {
+          pulseNode("topoNodeWeb", "pulse-cyan", dur);
+        }, dur * 2.2);
+      } else {
+        setTag(tWs, topic);
+        setTag(tTcp, topic);
+        setTag(tUart, slaveId ? `Master -> S${slaveId}` : "Master -> ALL");
+
+        pulseNode("topoNodeWeb", "pulse-cyan", dur);
+        spawnDot("trackWs", "left", color, dur);
+
+        setTimeout(() => {
+          pulseNode("topoNodeBroker", "pulse-cyan", dur);
+          spawnDot("trackTcp", "left", color, dur);
+        }, dur * 0.75);
+
+        setTimeout(() => {
+          pulseNode("topoNodeMaster", "pulse-cyan", dur);
+          spawnDot("trackUart", "left", color, dur);
+        }, dur * 1.5);
+
+        setTimeout(() => {
+          pulseNode(targetSlaveNode, "pulse-ok", dur + 150);
+          if (slaveId === 0) pulseNode("topoNodeS2", "pulse-ok", dur + 150);
+        }, dur * 2.2);
+      }
+    }
+
+    function updateTopologyHardwareUI() {
+      ROOM_IDS.forEach((id) => {
+        const r = rooms[id];
+        const node = document.getElementById(`topoNodeS${id}`);
+        const relayChip = document.getElementById(`hwRelay${id}`);
+        const buzzChip = document.getElementById(`hwBuzzer${id}`);
+        const ledChip = document.getElementById(`hwLed${id}`);
+
+        if (!node) return;
+        node.classList.remove("state-warn", "state-bad");
+        if (r.status === "BAHAYA") node.classList.add("state-bad");
+        else if (r.status === "PERINGATAN") node.classList.add("state-warn");
+
+        if (r.tripped) {
+          relayChip.textContent = "Relay: TRIP 0V";
+          relayChip.className = "hw-chip bad";
+        } else {
+          relayChip.textContent = "Relay: NC 220V";
+          relayChip.className = "hw-chip ok";
+        }
+
+        if (r.buzzerOn) {
+          buzzChip.textContent = "Buzzer: ON 🔔";
+          buzzChip.className = "hw-chip warn";
+        } else {
+          buzzChip.textContent = "Buzzer: OFF";
+          buzzChip.className = "hw-chip";
+        }
+
+        if (r.ledOn) {
+          ledChip.textContent = "LED: MERAH ON";
+          ledChip.className = "hw-chip led-on";
+        } else {
+          ledChip.textContent = "LED: OFF";
+          ledChip.className = "hw-chip";
+        }
+      });
+
+      const timer2 = document.getElementById("hwTimer2");
+      if (timer2) {
+        if (rooms[2].countdown > 0) {
+          timer2.textContent = `TRIP: ${rooms[2].countdown}s`;
+          timer2.classList.add("show");
+        } else {
+          timer2.classList.remove("show");
+        }
+      }
+
+      const roleLabel = document.getElementById("hwWebRole");
+      if (roleLabel) {
+        roleLabel.textContent = currentScreen === "owner"
+          ? "Ibu Kost"
+          : currentScreen === "tenant"
+          ? "Kamar 1"
+          : "Login";
+      }
+    }
+
+    /* ==================== RENDER DASHBOARD (EXACT LOGIKA ASLI) ==================== */
+    function buildOwnerRoomCards() {
+      const container = document.getElementById("roomsContainer");
+      container.innerHTML = "";
+      ROOM_IDS.forEach((id) => {
+        const card = document.createElement("div");
+        card.className = "room-card";
+        card.id = `owner-card-room-${id}`;
+        card.innerHTML = `
+          <div class="room-top">
+            <div class="room-id-wrap">
+              <div class="room-badge-id">S${id}</div>
+              <div>
+                <div class="room-name">Kamar ${id}</div>
+                <div class="room-upd" id="owner-upd-${id}">Update: --</div>
+              </div>
+            </div>
+            <span class="status-pill AMAN" id="owner-status-${id}">AMAN</span>
+          </div>
+
+          <div class="metrics-box">
+            <div class="metric-item">
+              <div class="m-label">Arus</div>
+              <div class="m-val" id="owner-amp-${id}" style="color: var(--accent);">0.00 A</div>
+            </div>
+            <div class="metric-item">
+              <div class="m-label">Daya</div>
+              <div class="m-val" id="owner-watt-${id}">0 W</div>
+            </div>
+            <div class="metric-item">
+              <div class="m-label">Tegangan</div>
+              <div class="m-val" id="owner-volt-${id}" style="color: var(--ok);">220 V</div>
+            </div>
+          </div>
+
+          <div>
+            <div class="bar-meta">
+              <span id="owner-pct-${id}">Beban: 0%</span>
+              <span id="owner-limit-${id}">Batas: 10.0 A (2200 W)</span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill" id="owner-bar-${id}"></div>
+              <div class="bar-marker-85" title="Ambang Peringatan 85%"></div>
+            </div>
+          </div>
+
+          <div class="energy-box">
+            <span>Konsumsi: <span class="energy-val" id="owner-kwh-${id}">0.0000 kWh</span></span>
+            <span id="owner-sisa-${id}">Sisa Aman: -- W</span>
+          </div>
+
+          <div class="trip-timer-banner" id="owner-timer-${id}"></div>
+          <div class="alert-banner" id="owner-alert-${id}"></div>
+
+          <div class="action-row">
+            <button id="btn-restore-${id}" class="btn-restore" onclick="restoreRoomPower(${id})">
+              ⚡ Pulihkan
+            </button>
+            <button id="btn-pull-${id}" class="btn-pull" title="Tarik Data EEPROM Slave" onclick="pullSlaveLogs(${id})">
+              📥 Tarik Log
+            </button>
+            <button id="btn-cutoff-${id}" class="btn-cutoff" title="Putus Listrik Manual" onclick="manualCutoffRoom(${id})">
+              ⏻
+            </button>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function buildTenantRoomView() {
+      const id = 1;
+      const container = document.getElementById("tenantRoomContainer");
+      const limit = config.limitAmp;
+      container.innerHTML = `
+        <div class="room-card" id="tenant-card-room-1">
+          <div class="room-top">
+            <div class="room-id-wrap">
+              <div class="room-badge-id">S1</div>
+              <div>
+                <div class="room-name">Kamar 1 (Kamar Anda)</div>
+                <div class="room-upd" id="tenant-upd-1">Terakhir diperbarui: --</div>
+              </div>
+            </div>
+            <span class="status-pill AMAN" id="tenant-status-1">AMAN</span>
+          </div>
+
+          <div class="metrics-box">
+            <div class="metric-item">
+              <div class="m-label">Arus</div>
+              <div class="m-val" id="tenant-amp-1" style="color: var(--accent);">3.40 A</div>
+            </div>
+            <div class="metric-item">
+              <div class="m-label">Daya Aktif</div>
+              <div class="m-val" id="tenant-watt-1">748 W</div>
+            </div>
+            <div class="metric-item">
+              <div class="m-label">Tegangan</div>
+              <div class="m-val" id="tenant-volt-1" style="color: var(--ok);">220 V</div>
+            </div>
+          </div>
+
+          <div>
+            <div class="bar-meta">
+              <span id="tenant-pct-1">Beban Pemakaian: 34%</span>
+              <span id="tenant-limit-1">Batas Kamar: ${limit.toFixed(1)} A (${(limit * TEGANGAN_NORMAL).toFixed(0)} W)</span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill" id="tenant-bar-1"></div>
+              <div class="bar-marker-85" title="Ambang Peringatan 85%"></div>
+            </div>
+          </div>
+
+          <div class="energy-box">
+            <span>Konsumsi Sesi Ini: <span class="energy-val" id="tenant-kwh-1">0.4120 kWh</span></span>
+            <span id="tenant-sisa-1">Sisa Daya Aman: 1452 W (6.60 A)</span>
+          </div>
+
+          <div class="alert-banner" id="tenant-alert-1"></div>
+
+          <div class="info-banner" id="tenant-guide-1">
+            ℹ️ Jaga pemakaian di bawah <b>85%</b> (${(limit * WARN_RATIO).toFixed(2)} A / ${(limit * WARN_RATIO * TEGANGAN_NORMAL).toFixed(0)} W) agar listrik kamar tidak terputus otomatis.
+          </div>
+        </div>
+      `;
+    }
+
+    function evaluateRoomState(r, { logTransition = true, skipAutoTrip = false } = {}) {
+      const prevStatus = r.status;
+      const limit = Math.max(0.5, config.limitAmp);
+      const warnThreshold = limit * WARN_RATIO;
+
+      if (r.tripped || (!skipAutoTrip && r.amp >= limit)) {
+        if (prevStatus === "AMAN" && r.amp >= limit) {
+          r.suddenTrip = true;
+        }
+        r.tripped = true;
+        r.status = "BAHAYA";
+        r.volt = 0;
+        r.watt = 0;
+        r.buzzerOn = false;
+        r.ledOn = true;
+      } else if (r.amp >= warnThreshold) {
+        r.status = "PERINGATAN";
+        r.suddenTrip = false;
+        r.volt = TEGANGAN_NORMAL;
+        r.watt = r.amp * TEGANGAN_NORMAL;
+        r.buzzerOn = true;
+        r.ledOn = false;
+      } else {
+        r.status = "AMAN";
+        r.suddenTrip = false;
+        r.volt = TEGANGAN_NORMAL;
+        r.watt = r.amp * TEGANGAN_NORMAL;
+        r.buzzerOn = false;
+        r.ledOn = false;
+      }
+
+      if (logTransition && r.status !== prevStatus) {
+        if (r.status === "BAHAYA") {
+          const msg = `Arus melewati batas (${r.amp.toFixed(2)} A ≥ ${limit.toFixed(1)} A) — Relay S${r.id} Putus (0V) & Simpan EEPROM`;
+          addLog(r.id, r.amp, r.amp * TEGANGAN_NORMAL, "BAHAYA", msg);
+          flashEeprom(r.id);
+          playTone(220, 260, "sawtooth", 0.08);
+        } else if (r.status === "PERINGATAN") {
+          const msg = `Pemakaian mendekati batas (≥85% dari ${limit.toFixed(1)} A) — Buzzer S${r.id} Aktif`;
+          addLog(r.id, r.amp, r.watt, "PERINGATAN", msg);
+          flashEeprom(r.id);
+          playTone(980, 150, "square", 0.04);
+        } else if (r.status === "AMAN") {
+          addLog(r.id, r.amp, r.watt, "AMAN", `Beban kembali aman (<85% dari ${limit.toFixed(1)} A)`);
+        }
+      }
+    }
+
+    function renderAllUI() {
+      const limit = Math.max(0.5, config.limitAmp);
+      const warnLim = limit * WARN_RATIO;
+
+      // Update Summary Cards
+      let totW = 0, totA = 0, countBad = 0, countWarn = 0;
+
+      ROOM_IDS.forEach((id) => {
+        const r = rooms[id];
+        const pct = Math.min(100, (r.amp / limit) * 100);
+        const sisaAmp = Math.max(0, limit - r.amp);
+        const sisaWatt = sisaAmp * TEGANGAN_NORMAL;
+
+        if (!r.tripped) {
+          totA += r.amp;
+          totW += r.watt;
+        }
+        if (r.status === "BAHAYA") countBad++;
+        else if (r.status === "PERINGATAN") countWarn++;
+
+        // Render Owner Card
+        const card = document.getElementById(`owner-card-room-${id}`);
+        if (card) {
+          card.className = "room-card " + (r.status === "BAHAYA" ? "bad" : r.status === "PERINGATAN" ? "warn" : "");
+          const stEl = document.getElementById(`owner-status-${id}`);
+          stEl.className = `status-pill ${r.status}`;
+          stEl.textContent = r.status === "BAHAYA" ? "TRIP / PUTUS (0V)" : r.status;
+
+          const ampEl = document.getElementById(`owner-amp-${id}`);
+          ampEl.textContent = `${r.amp.toFixed(2)} A`;
+          ampEl.style.color = r.status === "BAHAYA" ? "var(--bad)" : r.status === "PERINGATAN" ? "var(--warn)" : "var(--accent)";
+
+          document.getElementById(`owner-watt-${id}`).textContent = `${r.watt.toFixed(0)} W`;
+
+          const voltEl = document.getElementById(`owner-volt-${id}`);
+          voltEl.textContent = `${r.volt.toFixed(0)} V`;
+          voltEl.style.color = r.volt === 0 ? "var(--bad)" : "var(--ok)";
+
+          document.getElementById(`owner-pct-${id}`).textContent = `Beban: ${pct.toFixed(0)}%`;
+          document.getElementById(`owner-limit-${id}`).textContent = `Batas: ${limit.toFixed(1)} A (${(limit * TEGANGAN_NORMAL).toFixed(0)} W)`;
+
+          const barEl = document.getElementById(`owner-bar-${id}`);
+          barEl.style.width = `${pct}%`;
+          barEl.style.backgroundColor = r.status === "BAHAYA" ? "var(--bad)" : r.status === "PERINGATAN" ? "var(--warn)" : "var(--ok)";
+
+          document.getElementById(`owner-kwh-${id}`).textContent = `${r.kwh.toFixed(4)} kWh`;
+          document.getElementById(`owner-sisa-${id}`).textContent = r.status === "BAHAYA"
+            ? "Suplai Terputus"
+            : `Sisa Aman: ${sisaWatt.toFixed(0)} W (${sisaAmp.toFixed(2)} A)`;
+
+          document.getElementById(`owner-upd-${id}`).textContent = `Update: ${r.lastUpdate}`;
+
+          const timerEl = document.getElementById(`owner-timer-${id}`);
+          if (r.countdown > 0 && !r.tripped) {
+            timerEl.style.display = "block";
+            timerEl.innerHTML = `⏱️ <b>Overload Terdeteksi (${r.amp.toFixed(2)} A ≥ ${limit.toFixed(1)} A)!</b> Memutus Relay S${id} dalam <b>${r.countdown} detik</b>...`;
+          } else {
+            timerEl.style.display = "none";
+          }
+
+          const alertEl = document.getElementById(`owner-alert-${id}`);
+          if (r.status === "BAHAYA") {
+            alertEl.style.display = "block";
+            alertEl.innerHTML = `⚠️ <b>Batas Arus Terlampaui!</b> Arus mencapai <b>${r.amp.toFixed(2)} A</b> (Batas ${limit.toFixed(1)} A). Listrik Kamar ${id} diputus terlokalisasi (0V), kamar lain tetap menyala normal. Tekan <b>Pulihkan</b> untuk menyalakan kembali.`;
+          } else {
+            alertEl.style.display = "none";
+          }
+        }
+      });
+
+      document.getElementById("totalWatt").textContent = `${totW.toFixed(0)} W`;
+      document.getElementById("totalAmp").textContent = `(${totA.toFixed(2)} A)`;
+      document.getElementById("activeLimitLabel").textContent = `${limit.toFixed(1)} A`;
+      document.getElementById("warnLimitLabel").textContent = `(Peringatan 85%: ${warnLim.toFixed(2)} A)`;
+
+      const secEl = document.getElementById("sysSecurityStatus");
+      if (countBad > 0) {
+        secEl.textContent = `⚠️ ${countBad} Kamar TRIP (0V)`;
+        secEl.style.color = "var(--bad)";
+      } else if (countWarn > 0) {
+        secEl.textContent = `⚠️ ${countWarn} Kamar Peringatan`;
+        secEl.style.color = "var(--warn)";
+      } else {
+        secEl.textContent = "✔ Seluruh Kamar AMAN";
+        secEl.style.color = "var(--ok)";
+      }
+
+      // Render Tenant Card (S1 Read-Only)
+      const r1 = rooms[1];
+      const pct1 = Math.min(100, (r1.amp / limit) * 100);
+      const sisaAmp1 = Math.max(0, limit - r1.amp);
+      const sisaWatt1 = sisaAmp1 * TEGANGAN_NORMAL;
+
+      const tCard = document.getElementById("tenant-card-room-1");
+      if (tCard) {
+        tCard.className = "room-card " + (r1.status === "BAHAYA" ? "bad" : r1.status === "PERINGATAN" ? "warn" : "");
+        const tSt = document.getElementById("tenant-status-1");
+        tSt.className = `status-pill ${r1.status}`;
+        tSt.textContent = r1.status === "BAHAYA" ? "LISTRIK TERPUTUS (0V)" : r1.status;
+
+        const tAmp = document.getElementById("tenant-amp-1");
+        tAmp.textContent = `${r1.amp.toFixed(2)} A`;
+        tAmp.style.color = r1.status === "BAHAYA" ? "var(--bad)" : r1.status === "PERINGATAN" ? "var(--warn)" : "var(--accent)";
+
+        document.getElementById("tenant-watt-1").textContent = `${r1.watt.toFixed(0)} W`;
+        const tVolt = document.getElementById("tenant-volt-1");
+        tVolt.textContent = `${r1.volt.toFixed(0)} V`;
+        tVolt.style.color = r1.volt === 0 ? "var(--bad)" : "var(--ok)";
+
+        document.getElementById("tenant-pct-1").textContent = `Beban Pemakaian: ${pct1.toFixed(0)}%`;
+        document.getElementById("tenant-limit-1").textContent = `Batas Kamar: ${limit.toFixed(1)} A (${(limit * TEGANGAN_NORMAL).toFixed(0)} W)`;
+
+        const tBar = document.getElementById("tenant-bar-1");
+        tBar.style.width = `${pct1}%`;
+        tBar.style.backgroundColor = r1.status === "BAHAYA" ? "var(--bad)" : r1.status === "PERINGATAN" ? "var(--warn)" : "var(--ok)";
+
+        document.getElementById("tenant-kwh-1").textContent = `${r1.kwh.toFixed(4)} kWh`;
+        document.getElementById("tenant-sisa-1").textContent = r1.status === "BAHAYA"
+          ? "Suplai Terputus"
+          : `Sisa Daya Aman: ${sisaWatt1.toFixed(0)} W (${sisaAmp1.toFixed(2)} A)`;
+
+        document.getElementById("tenant-upd-1").textContent = `Terakhir diperbarui: ${r1.lastUpdate}`;
+
+        const tAlert = document.getElementById("tenant-alert-1");
+        const tGuide = document.getElementById("tenant-guide-1");
+        tGuide.innerHTML = `ℹ️ Jaga pemakaian di bawah <b>85%</b> (${(limit * WARN_RATIO).toFixed(2)} A / ${(limit * WARN_RATIO * TEGANGAN_NORMAL).toFixed(0)} W) agar listrik kamar tidak terputus otomatis.`;
+        if (r1.status === "BAHAYA") {
+          tAlert.style.display = "block";
+          tAlert.innerHTML = `⚠️ <b>Listrik Kamar Anda Terputus (0V)!</b> Pemakaian melebihi batas <b>${limit.toFixed(1)} A</b>. Matikan perangkat berdaya besar, lalu hubungi <b>Ibu Kost</b> untuk memulihkan listrik.`;
+          tGuide.style.display = "none";
+        } else {
+          tAlert.style.display = "none";
+          tGuide.style.display = "block";
+        }
+      }
+
+      // Sync Sandbox Sliders
+      syncSandboxSliders();
+      updateTopologyHardwareUI();
+    }
+
+    function syncSandboxSliders() {
+      const s1 = document.getElementById("sliderS1");
+      const s2 = document.getElementById("sliderS2");
+      const v1 = document.getElementById("sliderVal1");
+      const v2 = document.getElementById("sliderVal2");
+      if (s1) s1.value = rooms[1].amp.toFixed(2);
+      if (s2) s2.value = rooms[2].amp.toFixed(2);
+      if (v1) {
+        v1.textContent = rooms[1].tripped ? "TRIP (0 V)" : `${rooms[1].amp.toFixed(2)} A (${rooms[1].watt.toFixed(0)} W)`;
+        v1.style.color = rooms[1].status === "BAHAYA" ? "var(--bad)" : rooms[1].status === "PERINGATAN" ? "var(--warn)" : "var(--ok)";
+      }
+      if (v2) {
+        v2.textContent = rooms[2].tripped ? "TRIP (0 V)" : `${rooms[2].amp.toFixed(2)} A (${rooms[2].watt.toFixed(0)} W)`;
+        v2.style.color = rooms[2].status === "BAHAYA" ? "var(--bad)" : rooms[2].status === "PERINGATAN" ? "var(--warn)" : "var(--ok)";
+      }
+    }
+
+    /* ==================== RIWAYAT LOG & EKSPOR CSV ==================== */
+    function addLog(roomId, amp, watt, status, desc, customTime = null) {
+      const timeStr = customTime || formatNowTime();
+      const roomLabel = roomId === 0 ? "Sistem" : `Kamar ${roomId}`;
+      eventLogs.unshift({ roomId, timeStr, roomLabel, amp, watt, status, desc, isNew: true });
+      if (eventLogs.length > 80) eventLogs.pop();
+      renderLogTables();
+      setTimeout(() => {
+        if (eventLogs[0]) eventLogs[0].isNew = false;
+      }, 1400);
+    }
+
+    function renderLogTables() {
+      const renderRows = (list) => {
+        if (list.length === 0) {
+          return `<tr><td colspan="5" style="text-align: center; color: var(--muted);">Belum ada kejadian tercatat</td></tr>`;
+        }
+        return list.map((item) => {
+          const col = item.status === "BAHAYA"
+            ? "var(--bad)"
+            : item.status === "PERINGATAN"
+            ? "var(--warn)"
+            : item.status === "AMAN"
+            ? "var(--ok)"
+            : "var(--accent)";
+          return `
+            <tr class="${item.isNew ? "log-new" : ""}">
+              <td class="mono">${item.timeStr}</td>
+              <td><b>${item.roomLabel}</b></td>
+              <td class="mono">${item.amp.toFixed(2)} A (${item.watt.toFixed(0)} W)</td>
+              <td><span style="color:${col}; font-weight:800;">${item.status}</span></td>
+              <td>${item.desc}</td>
+            </tr>
+          `;
+        }).join("");
+      };
+
+      const ownerBody = document.getElementById("ownerEventTableBody");
+      const tenantBody = document.getElementById("tenantEventTableBody");
+      if (ownerBody) ownerBody.innerHTML = renderRows(eventLogs);
+
+      // Isolasi ketat Portal Penghuni: hanya tampilkan log Kamar 1
+      const tenantLogs = eventLogs.filter((item) => item.roomId === 1);
+      if (tenantBody) tenantBody.innerHTML = renderRows(tenantLogs);
+    }
+
+    function exportLogsCSV() {
+      if (eventLogs.length === 0) {
+        showToast("Belum ada riwayat kejadian untuk diunduh.");
+        return;
+      }
+      let csv = "Waktu,Kamar,Arus (A),Daya (W),Status,Keterangan\n";
+      eventLogs.forEach((r) => {
+        csv += `"${r.timeStr}","${r.roomLabel}","${r.amp.toFixed(2)}","${r.watt.toFixed(0)}","${r.status}","${r.desc}"\n`;
+      });
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `riwayat_voltron_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Berhasil mengunduh file riwayat_voltron.csv");
+    }
+
+    /* ==================== AKSI KENDALI IBU KOST ==================== */
+    function restoreRoomPower(id, fromAuto = false) {
+      const r = rooms[id];
+      const cmd = `RESET,S${id}`;
+      emitTopologyFlow("down", config.topicCmd, cmd, id, "cmd");
+      playTone(520, 110, "triangle", 0.06);
+
+      const delay = fromAuto ? Math.round(650 / speed) : 350;
+      setTimeout(() => {
+        r.tripped = false;
+        r.suddenTrip = false;
+        r.countdown = 0;
+        r.amp = id === 2 ? 3.60 : 3.40;
+        r.lastUpdate = formatNowTime();
+        evaluateRoomState(r, { logTransition: false });
+        renderAllUI();
+        flashEeprom(id);
+        addLog(id, r.amp, r.watt, "AMAN", `Ibu Kost memulihkan tegangan 220V (${cmd})`);
+        emitTopologyFlow("up", config.topicData, `S${id},398,${r.amp.toFixed(2)},AMAN,OFF,220.0`, id, "log");
+        playTone(740, 130, "sine", 0.05);
+      }, delay);
+    }
+
+    function manualCutoffRoom(id) {
+      const r = rooms[id];
+      const cmd = `TRIP,S${id}`;
+      emitTopologyFlow("down", config.topicCmd, cmd, id, "bad");
+      playTone(260, 180, "sawtooth", 0.06);
+
+      setTimeout(() => {
+        r.tripped = true;
+        r.countdown = 0;
+        r.status = "BAHAYA";
+        r.volt = 0;
+        r.watt = 0;
+        r.buzzerOn = false;
+        r.ledOn = true;
+        r.lastUpdate = formatNowTime();
+        renderAllUI();
+        flashEeprom(id);
+        addLog(id, r.amp, 0, "BAHAYA", `Ibu Kost memutus listrik kamar secara manual (${cmd})`);
+      }, 320);
+    }
+
+    function pullSlaveLogs(id, fromAuto = false) {
+      const cmd = id === 0 ? "PULL,ALL" : `PULL,S${id}`;
+      emitTopologyFlow("down", config.topicCmd, cmd, id, "cmd");
+      addLog(id, 0, 0, "INFO", `Menarik data log tersimpan dari memori EEPROM Slave (${cmd})...`);
+      playTone(600, 90, "sine", 0.04);
+
+      const t1 = fromAuto ? Math.round(700 / speed) : 450;
+      const t2 = fromAuto ? Math.round(1350 / speed) : 850;
+      const t3 = fromAuto ? Math.round(1900 / speed) : 1200;
+
+      const targetId = id === 0 ? 2 : id;
+
+      setTimeout(() => {
+        emitTopologyFlow("up", config.topicLog, `LOG:S${targetId},13,8.85,1947,PERINGATAN,OFF,220.0`, targetId, "log");
+        addLog(targetId, 8.85, 1947, "PERINGATAN", `[EEPROM #13] PERINGATAN >=85% • Relay: OFF (Ditarik dari Slave S${targetId})`);
+      }, t1);
+
+      setTimeout(() => {
+        emitTopologyFlow("up", config.topicLog, `LOG:S${targetId},14,10.45,2299,BAHAYA,ON,0.0`, targetId, "log");
+        addLog(targetId, 10.45, 2299, "BAHAYA", `[EEPROM #14] Relay: ON (TRIP 0V) (Ditarik dari Slave S${targetId})`);
+      }, t2);
+
+      setTimeout(() => {
+        emitTopologyFlow("up", config.topicLog, `LOG_END:S${targetId},2`, targetId, "log");
+        addLog(0, 0, 0, "INFO", `Penarikan data EEPROM selesai (LOG_END:S${targetId},2)`);
+      }, t3);
+    }
+
+    function resetEnergyAll() {
+      ROOM_IDS.forEach((id) => {
+        rooms[id].kwh = 0;
+      });
+      renderAllUI();
+      addLog(0, 0, 0, "INFO", "Akumulasi energi (kWh) semua kamar di-reset ke 0");
+      showToast("Akumulasi kWh semua kamar telah di-reset.");
+    }
+
+    /* ==================== MODAL PENGATURAN & BROKER ==================== */
+    function openSettings() {
+      document.getElementById("inputBrokerUrl").value = config.brokerUrl;
+      document.getElementById("inputTopicData").value = config.topicData;
+      document.getElementById("inputTopicCmd").value = config.topicCmd;
+      document.getElementById("inputLimitAmp").value = config.limitAmp.toFixed(1);
+      document.getElementById("settingsModal").classList.add("show");
+    }
+
+    function closeSettings() {
+      document.getElementById("settingsModal").classList.remove("show");
+    }
+
+    function saveSettings() {
+      const newUrl = document.getElementById("inputBrokerUrl").value.trim() || config.brokerUrl;
+      const newData = document.getElementById("inputTopicData").value.trim() || "koswatt/data";
+      const newCmd = document.getElementById("inputTopicCmd").value.trim() || "koswatt/cmd";
+      const parsed = parseFloat(document.getElementById("inputLimitAmp").value);
+      const newLimit = (!isNaN(parsed) && parsed >= 0.5 && parsed <= 50) ? parsed : 10.0;
+
+      config.brokerUrl = newUrl;
+      config.topicData = newData;
+      config.topicCmd = newCmd;
+      config.limitAmp = newLimit;
+
+      document.getElementById("loginBrokerPreview").textContent = config.brokerUrl;
+
+      ROOM_IDS.forEach((id) => {
+        const r = rooms[id];
+        if (!r.tripped && r.amp >= config.limitAmp) r.tripped = true;
+        evaluateRoomState(r, { logTransition: false });
+      });
+      renderAllUI();
+
+      emitTopologyFlow("down", config.topicCmd, `LIMIT,${config.limitAmp.toFixed(2)}`, 0, "cmd");
+      addLog(
+        0,
+        config.limitAmp,
+        config.limitAmp * TEGANGAN_NORMAL,
+        "INFO",
+        `Batas arus diubah menjadi ${config.limitAmp.toFixed(1)} A (Sinkronisasi retained via ${config.topicLimitSync})`
+      );
+      closeSettings();
+      showToast(`Batas arus baru ${config.limitAmp.toFixed(1)} A dikirim ke Master & Slave.`);
+    }
+
+    function openBrokerModal() {
+      document.getElementById("loginBrokerInput").value = config.brokerUrl;
+      document.getElementById("brokerModal").classList.add("show");
+    }
+
+    function closeBrokerModal() {
+      document.getElementById("brokerModal").classList.remove("show");
+    }
+
+    function saveLoginBroker() {
+      const val = document.getElementById("loginBrokerInput").value.trim();
+      if (val) {
+        config.brokerUrl = val;
+        document.getElementById("loginBrokerPreview").textContent = val;
+        showToast(`URL Broker diperbarui ke ${val}`);
+      }
+      closeBrokerModal();
+    }
+
+    /* ==================== NAVIGASI LAYAR & FORM LOGIN ==================== */
+    function switchScreen(name) {
+      currentScreen = name;
+      ["login", "owner", "tenant"].forEach((sc) => {
+        const el = document.getElementById(`screen-${sc}`);
+        if (el) el.classList.toggle("active", sc === name);
+      });
+      updateTopologyHardwareUI();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    document.getElementById("loginForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const u = document.getElementById("loginUsername").value.trim().toLowerCase();
+      const p = document.getElementById("loginPassword").value.trim();
+      const err = document.getElementById("loginError");
+
+      if (u === "ibukost" && p === "admin123") {
+        err.classList.remove("show");
+        switchScreen("owner");
+        showToast("Berhasil masuk ke Portal Ibu Kost.");
+      } else if (u === "kamar1" && p === "kos123") {
+        err.classList.remove("show");
+        switchScreen("tenant");
+        showToast("Berhasil masuk ke Portal Penghuni Kamar 1.");
+      } else {
+        err.textContent = "Gunakan akun demo: ibukost / admin123 atau kamar1 / kos123.";
+        err.classList.add("show");
+      }
+    });
+
+    function handleLogoutClick() {
+      if (isSandbox) {
+        switchScreen("login");
+        showToast("Anda telah keluar dari portal.");
+      } else {
+        // Jika diklik user saat auto-play, masuk mode sandbox agar bisa eksplorasi
+        toggleSandbox(true);
+        switchScreen("login");
+      }
+    }
+
+    /* ==================== KURSOR VIRTUAL & EFEK KLIK ==================== */
+    const vCursor = document.getElementById("virtualCursor");
+
+    function setCursorVisible(show) {
+      vCursor.classList.toggle("visible", show && !isSandbox);
+    }
+
+    async function moveCursorToElement(elOrId, token, offsetX = 0, offsetY = 0) {
+      const el = typeof elOrId === "string" ? document.getElementById(elOrId) : elOrId;
+      if (!el || token !== runToken) return;
+
+      // Pastikan elemen terlihat dalam viewport sebelum mengarahkan kursor
+      const rectBefore = el.getBoundingClientRect();
+      if (rectBefore.top < 70 || rectBefore.bottom > window.innerHeight - 130) {
+        el.scrollIntoView({ behavior: "smooth", block: "center" });
+        await waitSim(380, token);
+      }
+      if (token !== runToken) return;
+
+      const rect = el.getBoundingClientRect();
+      const x = rect.left + rect.width / 2 + offsetX;
+      const y = rect.top + rect.height / 2 + offsetY;
+
+      setCursorVisible(true);
+      vCursor.style.transitionDuration = `${Math.round(520 / speed)}ms`;
+      vCursor.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+
+      await waitSim(560, token);
+    }
+
+    async function clickElementVisual(elOrId, token) {
+      const el = typeof elOrId === "string" ? document.getElementById(elOrId) : elOrId;
+      if (!el || token !== runToken) return;
+
+      const rect = el.getBoundingClientRect();
+      const x = rect.left + rect.width / 2;
+      const y = rect.top + rect.height / 2;
+
+      el.classList.add("sim-hover");
+      vCursor.classList.add("clicking");
+
+      const ripple = document.createElement("div");
+      ripple.className = "click-ripple";
+      ripple.style.left = `${x}px`;
+      ripple.style.top = `${y}px`;
+      document.body.appendChild(ripple);
+      setTimeout(() => ripple.remove(), 580);
+
+      playTone(880, 55, "sine", 0.03);
+      await waitSim(170, token);
+      vCursor.classList.remove("clicking");
+      el.classList.remove("sim-hover");
+    }
+
+    async function typeIntoInput(inputId, text, token) {
+      const input = document.getElementById(inputId);
+      if (!input || token !== runToken) return;
+      input.classList.add("sim-focus");
+      input.value = "";
+      for (let i = 0; i < text.length; i++) {
+        if (token !== runToken) return;
+        input.value += text[i];
+        await waitSim(75, token);
+      }
+      await waitSim(140, token);
+      input.classList.remove("sim-focus");
+    }
+
+    /* ==================== PAUSE-AWARE TIMER & INTERPOLATOR ==================== */
+    function waitSim(ms, token) {
+      return new Promise((resolve) => {
+        let elapsed = 0;
+        let last = performance.now();
+        function step(now) {
+          if (token !== runToken) {
+            resolve(false);
+            return;
+          }
+          const dt = now - last;
+          last = now;
+          if (isPlaying && !isSandbox) {
+            elapsed += dt * speed;
+          }
+          if (elapsed >= ms) {
+            resolve(true);
+            return;
+          }
+          requestAnimationFrame(step);
+        }
+        requestAnimationFrame(step);
+      });
+    }
+
+    async function rampRoomAmp(roomId, targetAmp, durationMs, token, { skipAutoTrip = false } = {}) {
+      const r = rooms[roomId];
+      const startAmp = r.amp;
+      const steps = 16;
+      const stepMs = durationMs / steps;
+      for (let i = 1; i <= steps; i++) {
+        const ok = await waitSim(stepMs, token);
+        if (!ok || token !== runToken) return false;
+        const t = i / steps;
+        const ease = t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t;
+        r.amp = +(startAmp + (targetAmp - startAmp) * ease).toFixed(2);
+        r.kwh += ((r.amp * TEGANGAN_NORMAL) / 1000) * (stepMs / 3600000) * 18;
+        r.lastUpdate = formatNowTime();
+        evaluateRoomState(r, { logTransition: true, skipAutoTrip });
+        renderAllUI();
+        if (i % 5 === 0) {
+          const st = r.status === "PERINGATAN" ? "warn" : r.status === "BAHAYA" ? "bad" : "cyan";
+          emitTopologyFlow("up", config.topicData, `S${roomId},845,${r.amp.toFixed(2)},${r.status},OFF,220.0`, roomId, st);
+        }
+      }
+      return true;
+    }
+
+    /* ==================== SUBTITLE & SCENE INDICATOR ==================== */
+    function setSubtitle(sceneNum, text) {
+      activeScene = sceneNum;
+      document.getElementById("subBadge").textContent = `ADEGAN ${sceneNum}/7`;
+      document.getElementById("subText").textContent = text;
+
+      document.querySelectorAll(".scene-pill").forEach((btn) => {
+        btn.classList.toggle("active", parseInt(btn.dataset.scene, 10) === sceneNum);
+      });
+    }
+
+    /* ==================== STATE SETUP PER ADEGAN (KONSISTEN SAAT JUMP) ==================== */
+    function prepareBaselineForScene(sceneNum) {
+      config.limitAmp = 10.0;
+      eventLogs = [];
+      closeSettings();
+      closeBrokerModal();
+
+      const nowStr = formatNowTime();
+      rooms[1] = createRoom(1);
+      rooms[2] = createRoom(2);
+      rooms[1].amp = 3.40;
+      rooms[1].lastUpdate = nowStr;
+      rooms[2].amp = 4.80;
+      rooms[2].lastUpdate = nowStr;
+      evaluateRoomState(rooms[1], { logTransition: false });
+      evaluateRoomState(rooms[2], { logTransition: false });
+
+      // Tambahkan log awal untuk Kamar 1 agar Portal Penghuni (Adegan 7) memperlihatkan isolasi log Kamar 1
+      addLog(1, 3.40, 748, "AMAN", "Pemantauan aktif via Broker EMQX (Suplai 220V stabil)");
+
+      if (sceneNum === 1) {
+        document.getElementById("loginUsername").value = "";
+        document.getElementById("loginPassword").value = "";
+        switchScreen("login");
+      } else if (sceneNum === 2) {
+        switchScreen("owner");
+      } else if (sceneNum === 3) {
+        switchScreen("owner");
+      } else if (sceneNum === 4) {
+        rooms[2].amp = 8.85;
+        evaluateRoomState(rooms[2], { logTransition: false });
+        addLog(2, 8.85, 1947, "PERINGATAN", "Pemakaian mendekati batas (≥85% dari 10.0 A) — Buzzer S2 Aktif");
+        switchScreen("owner");
+      } else if (sceneNum === 5) {
+        rooms[2].amp = 10.45;
+        rooms[2].tripped = true;
+        evaluateRoomState(rooms[2], { logTransition: false });
+        addLog(2, 8.85, 1947, "PERINGATAN", "Pemakaian mendekati batas (≥85% dari 10.0 A) — Buzzer S2 Aktif");
+        addLog(2, 10.45, 2299, "BAHAYA", "Arus melewati batas (10.45 A ≥ 10.0 A) — Relay S2 Putus (0V) & Simpan EEPROM");
+        switchScreen("owner");
+      } else if (sceneNum === 6) {
+        rooms[2].amp = 3.60;
+        rooms[2].tripped = false;
+        evaluateRoomState(rooms[2], { logTransition: false });
+        addLog(2, 8.85, 1947, "PERINGATAN", "Pemakaian mendekati batas (≥85% dari 10.0 A) — Buzzer S2 Aktif");
+        addLog(2, 10.45, 2299, "BAHAYA", "Arus melewati batas (10.45 A ≥ 10.0 A) — Relay S2 Putus (0V) & Simpan EEPROM");
+        addLog(2, 3.60, 792, "AMAN", "Ibu Kost memulihkan tegangan 220V (RESET,S2)");
+        switchScreen("owner");
+      } else if (sceneNum === 7) {
+        rooms[2].amp = 3.60;
+        rooms[2].tripped = false;
+        evaluateRoomState(rooms[2], { logTransition: false });
+        addLog(2, 10.45, 2299, "BAHAYA", "Arus melewati batas (10.45 A ≥ 10.0 A) — Relay S2 Putus (0V) & Simpan EEPROM");
+        addLog(2, 3.60, 792, "AMAN", "Ibu Kost memulihkan tegangan 220V (RESET,S2)");
+        switchScreen("owner");
+      }
+
+      renderAllUI();
+      renderLogTables();
+    }
+
+    /* ==================== STORYBOARD 7 ADEGAN OTOMATIS (~36 DETIK) ==================== */
+    async function runStoryboard(startScene = 1) {
+      const token = ++runToken;
+      prepareBaselineForScene(startScene);
+
+      let scene = startScene;
+      while (token === runToken) {
+        // ---------- ADEGAN 1: LOGIN IBU KOST (~4.5s) ----------
+        if (scene === 1) {
+          setSubtitle(1, "Adegan 1 — Gerbang Autentikasi (index.html): Ibu Kost masuk ke sistem VOLTRON yang terhubung ke Broker Cloud EMQX (wss://broker.emqx.io:8084/mqtt).");
+          switchScreen("login");
+          await waitSim(500, token);
+          if (token !== runToken) return;
+
+          await moveCursorToElement("loginUsername", token);
+          await clickElementVisual("loginUsername", token);
+          await typeIntoInput("loginUsername", "ibukost", token);
+
+          await moveCursorToElement("loginPassword", token);
+          await clickElementVisual("loginPassword", token);
+          await typeIntoInput("loginPassword", "admin123", token);
+
+          await moveCursorToElement("btnLoginSubmit", token);
+          await clickElementVisual("btnLoginSubmit", token);
+          await waitSim(260, token);
+          if (token !== runToken) return;
+
+          switchScreen("owner");
+          setCursorVisible(false);
+          scene = 2;
+        }
+
+        // ---------- ADEGAN 2: KONDISI NORMAL — AMAN (~5.0s) ----------
+        if (scene === 2) {
+          setSubtitle(2, "Adegan 2 — Kondisi Normal (AMAN): Kamar 1 (3.40 A / 748 W) dan Kamar 2 (4.80 A / 1056 W) beroperasi aman di 220 V. Telemetri mengalir real-time via koswatt/data.");
+          rooms[1].amp = 3.40;
+          rooms[2].amp = 4.80;
+          rooms[1].lastUpdate = formatNowTime();
+          rooms[2].lastUpdate = formatNowTime();
+          evaluateRoomState(rooms[1], { logTransition: false });
+          evaluateRoomState(rooms[2], { logTransition: false });
+          renderAllUI();
+
+          emitTopologyFlow("up", config.topicData, "S1,375,3.40,AMAN,OFF,220.0", 1, "cyan");
+          if (!(await waitSim(1650, token))) return;
+
+          emitTopologyFlow("up", config.topicData, "S2,512,4.80,AMAN,OFF,220.0", 2, "cyan");
+          rooms[1].kwh += 0.0004;
+          rooms[2].kwh += 0.0006;
+          rooms[1].lastUpdate = formatNowTime();
+          rooms[2].lastUpdate = formatNowTime();
+          renderAllUI();
+          if (!(await waitSim(1650, token))) return;
+
+          emitTopologyFlow("up", config.topicData, "S1,375,3.40,AMAN,OFF,220.0", 1, "cyan");
+          if (!(await waitSim(1400, token))) return;
+          scene = 3;
+        }
+
+        // ---------- ADEGAN 3: ZONA PERINGATAN >=85% PADA KAMAR 2 (~5.5s) ----------
+        if (scene === 3) {
+          setSubtitle(3, "Adegan 3 — Zona Peringatan Dini (≥85%): Beban Kamar 2 naik ke 8.85 A (1947 W / 89%) melewati batas 85%. Kartu berubah kuning, Buzzer S2 berbunyi, sementara Kamar 1 tetap AMAN.");
+          if (!(await rampRoomAmp(2, 8.85, 2200, token))) return;
+          emitTopologyFlow("up", config.topicData, "S2,892,8.85,PERINGATAN,OFF,220.0", 2, "warn");
+          if (!(await waitSim(1600, token))) return;
+          playTone(980, 120, "square", 0.035);
+          if (!(await waitSim(1500, token))) return;
+          scene = 4;
+        }
+
+        // ---------- ADEGAN 4: ZONA BAHAYA / TRIP >=100% TERLOKALISASI (~6.5s) ----------
+        if (scene === 4) {
+          setSubtitle(4, "Adegan 4 — Proteksi Terlokalisasi (≥100%): Beban Kamar 2 melonjak ke 10.45 A! Slave 2 menghitung mundur 3 detik lalu memutus Relay ke 0 V — Kamar 1 tetap menyala 220 V tanpa MCB induk trip.");
+          if (!(await rampRoomAmp(2, 10.45, 1300, token, { skipAutoTrip: true }))) return;
+
+          // Hitung mundur 3 detik proteksi pada Slave 2
+          for (let sec = 3; sec >= 1; sec--) {
+            if (token !== runToken) return;
+            rooms[2].countdown = sec;
+            rooms[2].status = "PERINGATAN";
+            rooms[2].buzzerOn = true;
+            renderAllUI();
+            playTone(1150, 90, "square", 0.045);
+            if (!(await waitSim(750, token))) return;
+          }
+
+          // Eksekusi TRIP 0V pada Slave 2
+          rooms[2].countdown = 0;
+          rooms[2].tripped = true;
+          rooms[2].lastUpdate = formatNowTime();
+          evaluateRoomState(rooms[2], { logTransition: true });
+          renderAllUI();
+          emitTopologyFlow("up", config.topicData, "S2,998,10.45,BAHAYA,ON,0.0", 2, "bad");
+
+          if (!(await waitSim(2800, token))) return;
+          scene = 5;
+        }
+
+        // ---------- ADEGAN 5: PEMULIHAN JARAK JAUH RESET,S2 (~5.0s) ----------
+        if (scene === 5) {
+          setSubtitle(5, "Adegan 5 — Pemulihan Jarak Jauh (RESET,S2): Ibu Kost menekan tombol '⚡ Pulihkan' di Kamar 2. Perintah mengalir balik via EMQX (koswatt/cmd) hingga suplai 220 V menyala kembali.");
+          await moveCursorToElement("btn-restore-2", token);
+          await clickElementVisual("btn-restore-2", token);
+          restoreRoomPower(2, true);
+          if (!(await waitSim(3400, token))) return;
+          scene = 6;
+        }
+
+        // ---------- ADEGAN 6: PENARIKAN LOG EEPROM PULL,S2 (~5.0s) ----------
+        if (scene === 6) {
+          setSubtitle(6, "Adegan 6 — Penarikan Log EEPROM (PULL,S2): Ibu Kost menarik catatan historis dari memori non-volatil ATmega328P Slave 2 yang dikirim balik via topik koswatt/log.");
+          await moveCursorToElement("btn-pull-2", token);
+          await clickElementVisual("btn-pull-2", token);
+          pullSlaveLogs(2, true);
+          if (!(await waitSim(3700, token))) return;
+          setCursorVisible(false);
+          scene = 7;
+        }
+
+        // ---------- ADEGAN 7: ISOLASI PORTAL PENGHUNI (tenant.html) (~5.0s) ----------
+        if (scene === 7) {
+          setSubtitle(7, "Adegan 7 — Portal Pengguna Kamar (tenant.html): Penghuni Kamar 1 hanya dapat memantau daya, batas aman 85%, dan riwayat kamarnya sendiri secara Read-Only tanpa akses ke Kamar 2.");
+          switchScreen("tenant");
+          renderAllUI();
+          renderLogTables();
+          emitTopologyFlow("up", config.topicData, "S1,375,3.40,AMAN,OFF,220.0", 1, "cyan");
+
+          if (!(await waitSim(2600, token))) return;
+          emitTopologyFlow("up", config.topicData, "S1,375,3.40,AMAN,OFF,220.0", 1, "cyan");
+          if (!(await waitSim(2600, token))) return;
+
+          // Loop kembali ke Adegan 1 secara mulus
+          prepareBaselineForScene(1);
+          scene = 1;
+        }
+      }
+    }
+
+    /* ==================== KONTROL PLAYER & MODE SANDBOX ==================== */
+    function togglePlayPause() {
+      if (isSandbox) {
+        toggleSandbox(false);
+      }
+      isPlaying = !isPlaying;
+      updatePlayButtonUI();
+    }
+
+    function updatePlayButtonUI() {
+      const btn = document.getElementById("btnPlayPause");
+      if (isPlaying && !isSandbox) {
+        btn.textContent = "⏸ Pause";
+        btn.classList.add("primary");
+      } else {
+        btn.textContent = "▶ Play";
+        btn.classList.remove("primary");
+      }
+    }
+
+    function restartStoryboard() {
+      if (isSandbox) toggleSandbox(false);
+      isPlaying = true;
+      updatePlayButtonUI();
+      runStoryboard(1);
+    }
+
+    function jumpToScene(sceneNum) {
+      if (isSandbox) toggleSandbox(false);
+      isPlaying = true;
+      updatePlayButtonUI();
+      runStoryboard(sceneNum);
+    }
+
+    function toggleSpeed() {
+      speed = speed === 1.0 ? 1.5 : 1.0;
+      const btn = document.getElementById("btnSpeed");
+      btn.textContent = `${speed.toFixed(1)}x`;
+      btn.classList.toggle("active", speed > 1.0);
+    }
+
+    function toggleSandbox(forceState = null) {
+      isSandbox = forceState !== null ? forceState : !isSandbox;
+      const drawer = document.getElementById("sandboxDrawer");
+      const btn = document.getElementById("btnSandbox");
+
+      drawer.classList.toggle("show", isSandbox);
+      btn.classList.toggle("sandbox-on", isSandbox);
+      btn.textContent = isSandbox ? "🎛️ Manual: ON" : "🎛️ Mode Manual";
+
+      if (isSandbox) {
+        isPlaying = false;
+        setCursorVisible(false);
+        document.getElementById("subtitleWrap").classList.add("hidden");
+        if (currentScreen === "login") switchScreen("owner");
+        showToast("Mode Manual aktif: Geser slider beban S1/S2 atau klik tombol kendali langsung.");
+      } else {
+        const subBtn = document.getElementById("btnToggleSub");
+        if (subBtn.classList.contains("active")) {
+          document.getElementById("subtitleWrap").classList.remove("hidden");
+        }
+        isPlaying = true;
+      }
+      updatePlayButtonUI();
+    }
+
+    function onManualSlider(roomId, rawVal) {
+      const r = rooms[roomId];
+      const val = parseFloat(rawVal);
+      if (isNaN(val)) return;
+
+      r.amp = val;
+      r.lastUpdate = formatNowTime();
+      if (val < config.limitAmp && !r.tripped) {
+        r.countdown = 0;
+      }
+      evaluateRoomState(r, { logTransition: true });
+      renderAllUI();
+
+      const st = r.status === "BAHAYA" ? "bad" : r.status === "PERINGATAN" ? "warn" : "cyan";
+      const rel = r.tripped ? "ON" : "OFF";
+      emitTopologyFlow("up", config.topicData, `S${roomId},800,${r.amp.toFixed(2)},${r.status},${rel},${r.volt.toFixed(1)}`, roomId, st);
+    }
+
+    function toggleTopology() {
+      const wrap = document.getElementById("topoWrapper");
+      const btn = document.getElementById("btnToggleTopo");
+      const hidden = wrap.classList.toggle("hidden");
+      btn.classList.toggle("active", !hidden);
+    }
+
+    function toggleSubtitle() {
+      const wrap = document.getElementById("subtitleWrap");
+      const btn = document.getElementById("btnToggleSub");
+      const hidden = wrap.classList.toggle("hidden");
+      btn.classList.toggle("active", !hidden);
+    }
+
+    function toggleCleanMode(enable) {
+      document.body.classList.toggle("clean-mode", enable);
+      if (enable) {
+        document.getElementById("sandboxDrawer").classList.remove("show");
+        showToast("Mode Bersih aktif — siap rekam layar! Tekan tombol 'H' untuk memunculkan kontrol.");
+      }
+    }
+
+    // Pintasan keyboard untuk memudahkan saat merekam video presentasi
+    window.addEventListener("keydown", (e) => {
+      if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+      if (e.key.toLowerCase() === "h" || e.key === "Escape") {
+        const isClean = document.body.classList.contains("clean-mode");
+        toggleCleanMode(!isClean);
+      } else if (e.code === "Space") {
+        e.preventDefault();
+        togglePlayPause();
+      }
+    });
+
+    /* ==================== INISIALISASI APLIKASI ==================== */
+    window.addEventListener("DOMContentLoaded", () => {
+      buildOwnerRoomCards();
+      buildTenantRoomView();
+      startClocks();
+      runStoryboard(1);
+    });
+  </script>
+</body>
+</html>
